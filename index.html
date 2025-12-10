@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kitchen Command Center | Live Order Board</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+
+        body {
+            background: 
+                linear-gradient(rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.92)),
+                url('https://images.unsplash.com/photo-1414235077428-338989a2e8c0?ixlib=rb-4.0.3&auto=format&fit=crop&w=1950&q=80');
+            background-size: cover;
+            background-attachment: fixed;
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .chef-hat {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            font-size: 3rem;
+            color: #d35400;
+            opacity: 0.8;
+            z-index: 1;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 2;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 30px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 25px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(10px);
+        }
+
+        header h1 {
+            color: #d35400;
+            font-size: 3rem;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        header p {
+            color: #5a5a5a;
+            font-size: 1.3rem;
+            max-width: 800px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        .header-stats {
+            margin-top: 15px;
+            font-size: 1rem;
+            color: #7f8c8d;
+            display: flex;
+            justify-content: center;
+            gap: 25px;
+            flex-wrap: wrap;
+        }
+
+        .header-stats span {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 25px;
+            margin-bottom: 50px;
+        }
+
+        .column {
+            background: rgba(255, 255, 255, 0.97);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.12);
+            transition: all 0.4s;
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(5px);
+        }
+
+        .column:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .column-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 4px solid;
+        }
+
+        .column-header i {
+            font-size: 2.2rem;
+            background: rgba(0, 0, 0, 0.05);
+            padding: 18px;
+            border-radius: 15px;
+        }
+
+        .column-header h2 {
+            font-size: 1.9rem;
+            color: #2d3436;
+        }
+
+        #new-col .column-header { 
+            border-color: #3498db; 
+            background: linear-gradient(90deg, rgba(52, 152, 219, 0.1), transparent);
+        }
+        #new-col .column-header i { color: #3498db; }
+
+        #preparing-col .column-header { 
+            border-color: #e67e22; 
+            background: linear-gradient(90deg, rgba(230, 126, 34, 0.1), transparent);
+        }
+        #preparing-col .column-header i { color: #e67e22; }
+
+        #ready-col .column-header { 
+            border-color: #27ae60; 
+            background: linear-gradient(90deg, rgba(39, 174, 96, 0.1), transparent);
+        }
+        #ready-col .column-header i { color: #27ae60; }
+
+        #collected-col .column-header { 
+            border-color: #8e44ad; 
+            background: linear-gradient(90deg, rgba(142, 68, 173, 0.1), transparent);
+        }
+        #collected-col .column-header i { color: #8e44ad; }
+
+        .orders-container {
+            min-height: 450px;
+        }
+
+        .order-card {
+            background: #ffffff;
+            border-radius: 18px;
+            padding: 22px;
+            margin-bottom: 22px;
+            border-left: 8px solid;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+        }
+
+        .order-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: currentColor;
+            opacity: 0.3;
+        }
+
+        .order-card:hover {
+            background: #fff;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            transform: translateY(-3px);
+        }
+
+        .order-card.new { 
+            border-left-color: #3498db; 
+            color: #3498db;
+        }
+        .order-card.preparing { 
+            border-left-color: #e67e22; 
+            color: #e67e22;
+        }
+        .order-card.ready { 
+            border-left-color: #27ae60; 
+            color: #27ae60;
+        }
+        .order-card.collected { 
+            border-left-color: #8e44ad; 
+            color: #8e44ad;
+        }
+
+        .order-card h3 {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #2c3e50;
+            margin-bottom: 12px;
+            font-size: 1.5rem;
+        }
+
+        .order-card h3 i {
+            font-size: 1.3rem;
+        }
+
+        .order-details p {
+            margin: 10px 0;
+            color: #444;
+            font-size: 1.05rem;
+            line-height: 1.6;
+        }
+
+        .order-details strong {
+            color: #2d3436;
+        }
+
+        .timestamp {
+            font-size: 0.9rem;
+            color: #666;
+            margin-top: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding-top: 12px;
+            border-top: 1px dashed #ddd;
+        }
+
+        .status-btn {
+            margin-top: 18px;
+            padding: 12px 24px;
+            background: #2d3436;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1rem;
+            letter-spacing: 0.5px;
+        }
+
+        .status-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .add-order-panel {
+            background: rgba(255, 255, 255, 0.97);
+            border-radius: 25px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+            max-width: 800px;
+            margin: 0 auto;
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(5px);
+        }
+
+        .add-order-panel h2 {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            color: #d35400;
+            margin-bottom: 35px;
+            font-size: 2.2rem;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 30px;
+        }
+
+        .form-group.full-width {
+            grid-column: span 2;
+        }
+
+        .form-group label {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+            font-weight: 700;
+            color: #2d3436;
+            font-size: 1.15rem;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 20px;
+            border: 2px solid #ddd;
+            border-radius: 15px;
+            font-size: 1.05rem;
+            transition: all 0.3s;
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            border-color: #d35400;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(211, 84, 0, 0.2);
+        }
+
+        .form-group textarea {
+            min-height: 140px;
+            resize: vertical;
+        }
+
+        #addOrderBtn {
+            background: linear-gradient(135deg, #d35400, #e67e22);
+            color: white;
+            border: none;
+            padding: 22px 45px;
+            border-radius: 18px;
+            font-size: 1.3rem;
+            font-weight: 700;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.4s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 18px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 10px 25px rgba(211, 84, 0, 0.3);
+        }
+
+        #addOrderBtn:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 15px 35px rgba(211, 84, 0, 0.4);
+            background: linear-gradient(135deg, #e67e22, #d35400);
+        }
+
+        #addOrderBtn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 70px 25px;
+            color: #95a5a6;
+        }
+
+        .empty-state i {
+            font-size: 5rem;
+            margin-bottom: 25px;
+            opacity: 0.4;
+        }
+
+        .empty-state p {
+            font-size: 1.4rem;
+            font-weight: 500;
+        }
+
+        @media (max-width: 1200px) {
+            .dashboard {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+            .form-group.full-width {
+                grid-column: span 1;
+            }
+            header h1 {
+                font-size: 2.2rem;
+                flex-direction: column;
+                gap: 10px;
+            }
+            .chef-hat {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="chef-hat">
+        <i class="fas fa-cheese"></i>
+    </div>
+
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-utensils"></i> Kitchen Command Center <i class="fas fa-fire"></i></h1>
+            <p>Real-time order tracking system • Live updates • Professional kitchen management</p>
+            <div class="header-stats">
+                <span><i class="fas fa-users"></i> Staff Online</span>
+                <span><i class="fas fa-bell"></i> Live Alerts</span>
+                <span><i class="fas fa-sync-alt"></i> Auto-Sync</span>
+                <span><i class="fas fa-clock"></i> Real-time</span>
+            </div>
+        </header>
+
+        <div class="dashboard">
+            <div class="column" id="new-col">
+                <div class="column-header">
+                    <i class="fas fa-plus-circle"></i>
+                    <h2>New Orders</h2>
+                </div>
+                <div class="orders-container" id="new-orders">
+                    <div class="empty-state">
+                        <i class="fas fa-clipboard-list"></i>
+                        <p>No new orders yet</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="column" id="preparing-col">
+                <div class="column-header">
+                    <i class="fas fa-blender"></i>
+                    <h2>Preparing</h2>
+                </div>
+                <div class="orders-container" id="preparing-orders">
+                    <div class="empty-state">
+                        <i class="fas fa-clock"></i>
+                        <p>No orders being prepared</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="column" id="ready-col">
+                <div class="column-header">
+                    <i class="fas fa-check-circle"></i>
+                    <h2>Ready</h2>
+                </div>
+                <div class="orders-container" id="ready-orders">
+                    <div class="empty-state">
+                        <i class="fas fa-concierge-bell"></i>
+                        <p>No orders ready yet</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="column" id="collected-col">
+                <div class="column-header">
+                    <i class="fas fa-box-open"></i>
+                    <h2>Collected</h2>
+                </div>
+                <div class="orders-container" id="collected-orders">
+                    <div class="empty-state">
+                        <i class="fas fa-archive"></i>
+                        <p>No orders collected</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="add-order-panel">
+            <h2><i class="fas fa-edit"></i> Add New Order</h2>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="customerName"><i class="fas fa-user"></i> Customer Name</label>
+                    <input type="text" id="customerName" placeholder="Enter customer name" required>
+                </div>
+                <div class="form-group">
+                    <label for="tableNumber"><i class="fas fa-chair"></i> Table Number</label>
+                    <input type="text" id="tableNumber" placeholder="e.g., T-12">
+                </div>
+                <div class="form-group full-width">
+                    <label for="orderItems"><i class="fas fa-list-alt"></i> Order Items</label>
+                    <textarea id="orderItems" placeholder="Enter order details (e.g., 2x Margherita Pizza, 1x Garlic Bread, 1x Coke)" required></textarea>
+                </div>
+                <div class="form-group full-width">
+                    <label for="orderNotes"><i class="fas fa-sticky-note"></i> Special Notes</label>
+                    <textarea id="orderNotes" placeholder="Any special instructions, allergies, or preferences"></textarea>
+                </div>
+            </div>
+            <button id="addOrderBtn">
+                <i class="fas fa-paper-plane"></i> Submit Order
+            </button>
+        </div>
+    </div>
+
+    <script type="module">
+        // 1. Import Firebase modules (MODULAR v11 SDK)
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.8.1/firebase-app.js";
+        import { 
+            getFirestore, collection, addDoc, updateDoc, doc, onSnapshot, 
+            serverTimestamp, query, orderBy 
+        } from "https://www.gstatic.com/firebasejs/11.8.1/firebase-firestore.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.8.1/firebase-auth.js";
+
+        // 2. Your EXISTING firebaseConfig
+        const firebaseConfig = {
+            apiKey: "AIzaSyBozkyCqFsyr2vJd0Kf7FdQvD-4SF38pQw",
+            authDomain: "class-todo-app-8d259.firebaseapp.com",
+            projectId: "class-todo-app-8d259",
+            storageBucket: "class-todo-app-8d259.firebasestorage.app",
+            messagingSenderId: "90437527956",
+            appId: "1:90437527956:web:a7cad31aeb2f35b15c4781"
+        };
+
+        // 3. Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        // 4. UI Elements
+        const customerNameInput = document.getElementById('customerName');
+        const tableNumberInput = document.getElementById('tableNumber');
+        const orderItemsInput = document.getElementById('orderItems');
+        const orderNotesInput = document.getElementById('orderNotes');
+        const addOrderBtn = document.getElementById('addOrderBtn');
+
+        const columns = {
+            new: document.getElementById('new-orders'),
+            preparing: document.getElementById('preparing-orders'),
+            ready: document.getElementById('ready-orders'),
+            collected: document.getElementById('collected-orders')
+        };
+
+        let currentUser = null;
+
+        // 5. Sign in anonymously
+        signInAnonymously(auth)
+            .then(() => console.log('Staff signed in anonymously'))
+            .catch(error => console.error('Auth error:', error));
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                currentUser = user.uid;
+                console.log('Staff ID:', currentUser);
+                loadOrders();
+            }
+        });
+
+        // 6. Load orders in real-time
+        function loadOrders() {
+            const q = query(collection(db, 'orders'), orderBy('timestamp', 'desc'));
+
+            onSnapshot(q, (snapshot) => {
+                // Clear all columns
+                Object.values(columns).forEach(col => col.innerHTML = '');
+
+                if (snapshot.empty) {
+                    // Show empty state for each column
+                    Object.keys(columns).forEach(status => {
+                        const emptyMsg = {
+                            new: '<div class="empty-state"><i class="fas fa-clipboard-list"></i><p>No new orders yet</p></div>',
+                            preparing: '<div class="empty-state"><i class="fas fa-clock"></i><p>No orders being prepared</p></div>',
+                            ready: '<div class="empty-state"><i class="fas fa-concierge-bell"></i><p>No orders ready yet</p></div>',
+                            collected: '<div class="empty-state"><i class="fas fa-archive"></i><p>No orders collected</p></div>'
+                        }[status];
+                        columns[status].innerHTML = emptyMsg;
+                    });
+                    return;
+                }
+
+                snapshot.forEach((docSnapshot) => {
+                    const order = docSnapshot.data();
+                    const orderId = docSnapshot.id;
+                    const time = order.timestamp?.toDate();
+
+                    const orderCard = document.createElement('div');
+                    orderCard.className = `order-card ${order.status}`;
+                    orderCard.innerHTML = `
+                        <h3><i class="fas fa-user-circle"></i> ${order.customerName} ${order.tableNumber ? `<span style="font-size:0.9rem; color:#888;">(Table ${order.tableNumber})</span>` : ''}</h3>
+                        <div class="order-details">
+                            <p><strong><i class="fas fa-utensils"></i> Order:</strong> ${order.items}</p>
+                            ${order.notes ? `<p><strong><i class="fas fa-sticky-note"></i> Notes:</strong> ${order.notes}</p>` : ''}
+                            <p class="timestamp"><i class="far fa-clock"></i> ${time ? time.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : 'Just now'}</p>
+                        </div>
+                        ${getStatusButton(order.status, orderId)}
+                    `;
+
+                    // Append to correct column
+                    columns[order.status].appendChild(orderCard);
+                });
+            });
+        }
+
+        // 7. Helper: Status button based on current status
+        function getStatusButton(currentStatus, orderId) {
+            const statusFlow = ['new', 'preparing', 'ready', 'collected'];
+            const currentIndex = statusFlow.indexOf(currentStatus);
+            
+            if (currentIndex < statusFlow.length - 1) {
+                const nextStatus = statusFlow[currentIndex + 1];
+                const buttonConfig = {
+                    'new': { text: 'Start Preparing', icon: 'fa-blender', color: '#e67e22' },
+                    'preparing': { text: 'Mark as Ready', icon: 'fa-check-circle', color: '#27ae60' },
+                    'ready': { text: 'Mark as Collected', icon: 'fa-box-open', color: '#8e44ad' }
+                }[currentStatus];
+
+                return `
+                    <button class="status-btn" onclick="updateOrderStatus('${orderId}', '${nextStatus}')" 
+                            style="background: ${buttonConfig.color}">
+                        <i class="fas ${buttonConfig.icon}"></i> ${buttonConfig.text}
+                    </button>
+                `;
+            }
+            return '<p style="color:#7f8c8d; font-style:italic;"><i class="fas fa-flag-checkered"></i> Order completed</p>';
+        }
+
+        // 8. Update order status
+        window.updateOrderStatus = async (orderId, newStatus) => {
+            try {
+                await updateDoc(doc(db, 'orders', orderId), {
+                    status: newStatus,
+                    updatedAt: serverTimestamp()
+                });
+            } catch (error) {
+                console.error('Error updating order:', error);
+                alert('Failed to update order status');
+            }
+        };
+
+        // 9. Add new order
+        addOrderBtn.addEventListener('click', async () => {
+            if (!currentUser) {
+                alert('Please wait, signing in...');
+                return;
+            }
+
+            const customerName = customerNameInput.value.trim();
+            const tableNumber = tableNumberInput.value.trim();
+            const items = orderItemsInput.value.trim();
+            const notes = orderNotesInput.value.trim();
+
+            if (!customerName || !items) {
+                alert('Please fill in customer name and order items');
+                return;
+            }
+
+            try {
+                addOrderBtn.disabled = true;
+                addOrderBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Adding Order...';
+
+                await addDoc(collection(db, 'orders'), {
+                    customerName,
+                    tableNumber,
+                    items,
+                    notes,
+                    status: 'new',
+                    timestamp: serverTimestamp(),
+                    updatedAt: serverTimestamp(),
+                    staffId: currentUser
+                });
+
+                // Clear form
+                customerNameInput.value = '';
+                tableNumberInput.value = '';
+                orderItemsInput.value = '';
+                orderNotesInput.value = '';
+                customerNameInput.focus();
+
+                // Success feedback
+                addOrderBtn.innerHTML = '<i class="fas fa-check"></i> Order Added!';
+                setTimeout(() => {
+                    addOrderBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Submit Order';
+                }, 1500);
+
+            } catch (error) {
+                console.error('Error adding order:', error);
+                alert('Failed to add order. Check console for details.');
+            } finally {
+                addOrderBtn.disabled = false;
+            }
+        });
+
+        // 10. Allow Enter key to add order
+        customerNameInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') addOrderBtn.click();
+        });
+    </script>
+</body>
+</html>
